@@ -1,0 +1,15 @@
+{
+  "name": "قلک هدف‌ها",
+  "short_name": "قلک هدف‌ها",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fff5f7",
+  "theme_color": "#ff8fab",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2933/2933116.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
