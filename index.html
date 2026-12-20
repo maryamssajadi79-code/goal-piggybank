@@ -59,7 +59,11 @@
       font-family: 'Vazirmatn', sans-serif;
       -webkit-tap-highlight-color: transparent;
     }
-
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js');
+  }
+  </script>
     body {
       background: linear-gradient(160deg, #FFF9F5 0%, #FDF6F8 50%, #F7F2FA 100%);
       color: #4A3F4B;
