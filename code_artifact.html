@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>قلک هدف‌ها | برنامه‌ریزی فردی</title>
+
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#F48FB1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="قلک هدف‌ها" />
+  <meta name="description" content="وب‌اپلیکیشن برنامه‌ریزی فردی، قلک اهداف و زمان‌سنج تمرکز" />
+
+  <!-- Google Font: Vazirmatn -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            vazir: ['Vazirmatn', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FFF9F5',
+            blush: '#FDF6F8',
+            pastelPink: '#F48FB1',
+            pastelPinkLight: '#FCE4EC',
+            lavender: '#B39DDB',
+            lavenderLight: '#EDE7F6',
+            mint: '#80CBC4',
+            mintLight: '#E0F2F1',
+            peach: '#FFAB91',
+            peachLight: '#FBE9E7',
+            goldCoin: '#FFD54F',
+            goldDark: '#F9A825',
+            ink: '#4A3F4B',
+            inkSoft: '#8A7E8B',
+          },
+          boxShadow: {
+            soft: '0 10px 30px -10px rgba(244, 143, 177, 0.18), 0 4px 12px -4px rgba(179, 157, 219, 0.12)',
+            card: '0 6px 24px -6px rgba(74, 63, 75, 0.06)',
+            nav: '0 -6px 24px rgba(74, 63, 75, 0.06)',
+            coin: '0 4px 10px rgba(249, 168, 37, 0.35)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      font-family: 'Vazirmatn', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: linear-gradient(160deg, #FFF9F5 0%, #FDF6F8 50%, #F7F2FA 100%);
+      color: #4A3F4B;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Smooth Tab Transitions */
+    .tab-panel {
+      animation: fadeSlideIn 0.3s ease-out;
+    }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Coin Drop Animation */
+    @keyframes coinDrop {
+      0% { transform: translate(-50%, -65px) scale(0.7) rotate(0deg); opacity: 0; }
+      20% { opacity: 1; }
+      75% { transform: translate(-50%, 10px) scale(1.05) rotate(180deg); opacity: 1; }
+      90% { transform: translate(-50%, 4px) scale(0.95) rotate(220deg); opacity: 0.9; }
+      100% { transform: translate(-50%, 14px) scale(0.6) rotate(260deg); opacity: 0; }
+    }
+    .animate-coin-drop {
+      animation: coinDrop 0.85s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Jar Bounce on Coin Drop */
+    @keyframes jarBounce {
+      0%, 100% { transform: scale(1); }
+      40% { transform: scale(1.06, 0.94); }
+      70% { transform: scale(0.97, 1.03); }
+    }
+    .animate-jar-bounce {
+      animation: jarBounce 0.45s ease-out;
+    }
+
+    /* Confetti Sparkle */
+    @keyframes sparklePop {
+      0% { transform: translate(0, 0) scale(0); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(1.1); opacity: 0; }
+    }
+    .sparkle-dot {
+      position: fixed;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      animation: sparklePop 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Toast Notification */
+    @keyframes toastIn {
+      from { transform: translate(-50%, -20px); opacity: 0; }
+      to { transform: translate(-50%, 0); opacity: 1; }
+    }
+    .toast-anim {
+      animation: toastIn 0.25s ease-out;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #F48FB155;
+      border-radius: 9999px;
+    }
+
+    /* Timer Circle Ring */
+    .timer-ring {
+      transition: stroke-dashoffset 0.35s linear;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="pb-24 md:pb-10">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] flex flex-col items-center gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+  <!-- Top App Header -->
+  <header class="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-pink-100/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Brand -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('dashboard')">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pastelPink to-lavender flex items-center justify-center shadow-soft text-white text-xl">
+          🐷
+        </div>
+        <div>
+          <h1 class="font-bold text-base sm:text-lg text-ink leading-tight">قلک هدف‌ها</h1>
+          <p class="text-[11px] text-inkSoft hidden sm:block">برنامه‌ریزی فردی و قلک انگیزه</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-blush p-1.5 rounded-2xl border border-pink-100">
+        <button data-nav="dashboard" onclick="switchTab('dashboard')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium transition-all">داشبورد</button>
+        <button data-nav="goals" onclick="switchTab('goals')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium transition-all">اهداف و قلک</button>
+        <button data-nav="timer" onclick="switchTab('timer')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium transition-all">زمان‌سنج</button>
+        <button data-nav="planner" onclick="switchTab('planner')" class="nav-btn px-4 py-2 rounded-xl text-sm font-medium transition-all">برنامه‌ریزی</button>
+      </nav>
+
+      <!-- Action Buttons (Sound & Install Guide) -->
+      <div class="flex items-center gap-2">
+        <button id="sound-toggle-btn" onclick="toggleSound()" title="قطع/وصل صدا" class="w-9 h-9 rounded-xl bg-blush hover:bg-pastelPinkLight text-ink flex items-center justify-center transition-colors border border-pink-100 text-base">
+          🔔
+        </button>
+        <button onclick="openModal('install-modal')" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-lavenderLight hover:bg-purple-100 text-purple-800 text-xs font-semibold transition-colors border border-purple-200/60">
+          <span>📲</span>
+          <span>نصب روی گوشی</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 sm:pt-7">
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <section id="tab-dashboard" class="tab-panel space-y-6">
+      <!-- Greeting & Quote Banner -->
+      <div class="bg-gradient-to-l from-pastelPinkLight via-white to-lavenderLight rounded-3xl p-6 sm:p-7 shadow-card border border-white relative overflow-hidden">
+        <div class="absolute -left-6 -bottom-6 w-28 h-28 bg-goldCoin/20 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -right-6 -top-6 w-28 h-28 bg-pastelPink/20 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p class="text-xs font-semibold text-pink-500 mb-1" id="today-date-label">امروز</p>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-ink">سلام! خوش اومدی 🌸</h2>
+            <p class="text-sm text-inkSoft mt-2 leading-relaxed max-w-xl" id="daily-quote">
+              «هر قدم کوچکی که امروز برمی‌داری، سکه‌ای ارزشمند توی قلک آینده‌ی درخشانته.»
+            </p>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="openAddGoalModal()" class="px-4 py-2.5 rounded-2xl bg-white hover:bg-pink-50 text-pink-600 text-sm font-semibold shadow-sm border border-pink-100 transition-all">
+              + هدف جدید
+            </button>
+            <button onclick="switchTab('timer')" class="px-4 py-2.5 rounded-2xl bg-gradient-to-l from-pastelPink to-lavender text-white text-sm font-semibold shadow-soft hover:opacity-95 transition-all">
+              ⏱ شروع تمرکز
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary Stat Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- Total Coins -->
+        <div class="bg-white rounded-3xl p-5 shadow-card border border-amber-100/80 flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-amber-50 border border-amber-200/70 flex items-center justify-center text-3xl shadow-sm">
+            🪙
+          </div>
+          <div>
+            <p class="text-xs text-inkSoft font-medium">مجموع سکه‌های جمع‌شده</p>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="stat-total-coins" class="text-2xl font-extrabold text-amber-500">0</span>
+              <span class="text-xs text-inkSoft">سکه طلایی</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Total Focused Time -->
+        <div class="bg-white rounded-3xl p-5 shadow-card border border-teal-100/80 flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-mintLight border border-teal-200/60 flex items-center justify-center text-3xl shadow-sm">
+            ⏳
+          </div>
+          <div>
+            <p class="text-xs text-inkSoft font-medium">مجموع زمان تمرکز</p>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="stat-total-time" class="text-2xl font-extrabold text-teal-600">0 دقیقه</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Active Goals -->
+        <div class="bg-white rounded-3xl p-5 shadow-card border border-purple-100/80 flex items-center gap-4">
+          <div class="w-14 h-14 rounded-2xl bg-lavenderLight border border-purple-200/60 flex items-center justify-center text-3xl shadow-sm">
+            🎯
+          </div>
+          <div>
+            <p class="text-xs text-inkSoft font-medium">اهداف فعال</p>
+            <div class="flex items-baseline gap-1.5 mt-0.5">
+              <span id="stat-active-goals" class="text-2xl font-extrabold text-purple-600">0</span>
+              <span class="text-xs text-inkSoft">قلک فعال</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Columns: Quick Goals & Pending Tasks -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Quick Piggy Banks -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-pink-100/60">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-ink flex items-center gap-2">
+              <span>🏺</span>
+              <span>قلک‌های فعال من</span>
+            </h3>
+            <button onclick="switchTab('goals')" class="text-xs font-semibold text-pink-500 hover:text-pink-600">مشاهده همه ←</button>
+          </div>
+          <div id="dashboard-goals-list" class="space-y-3"></div>
+        </div>
+
+        <!-- Today's Pending Tasks -->
+        <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-pink-100/60">
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-ink flex items-center gap-2">
+              <span>📝</span>
+              <span>کارهای باقی‌مانده امروز</span>
+            </h3>
+            <button onclick="switchTab('planner')" class="text-xs font-semibold text-purple-500 hover:text-purple-600">مدیریت برنامه ←</button>
+          </div>
+          <div id="dashboard-tasks-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: GOALS & PIGGY BANK ==================== -->
+    <section id="tab-goals" class="tab-panel hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-ink">اهداف و قلک‌های من 🐷</h2>
+          <p class="text-xs sm:text-sm text-inkSoft mt-1">هر روز که برای هدفت قدمی برداشتی، یه سکه طلایی بنداز توی قلکش!</p>
+        </div>
+        <button onclick="openAddGoalModal()" class="px-5 py-3 rounded-2xl bg-gradient-to-l from-pastelPink to-lavender text-white text-sm font-bold shadow-soft hover:opacity-95 transition-all flex items-center justify-center gap-2">
+          <span>+</span>
+          <span>افزودن هدف جدید</span>
+        </button>
+      </div>
+
+      <!-- Goals Grid -->
+      <div id="goals-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <!-- Recent Coin Drops History -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-pink-100/60">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-ink flex items-center gap-2">
+            <span>✨</span>
+            <span>تاریخچه آخرین سکه‌های انداخته‌شده</span>
+          </h3>
+          <span class="text-xs text-inkSoft" id="coin-log-count">0 مورد</span>
+        </div>
+        <div id="coin-history-list" class="space-y-2 max-h-60 overflow-y-auto pl-1"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: FOCUS TIMER ==================== -->
+    <section id="tab-timer" class="tab-panel hidden space-y-6">
+      <div class="max-w-xl mx-auto">
+        <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-card border border-pink-100/70 text-center space-y-6">
+          <!-- Header -->
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-ink">زمان‌سنج تمرکز ⏱️</h2>
+            <p class="text-xs sm:text-sm text-inkSoft mt-1">لحظه‌هایی که برای اهدافت وقت می‌ذاری رو ثبت کن</p>
+          </div>
+
+          <!-- Goal Selector -->
+          <div class="text-right">
+            <label for="timer-goal-select" class="block text-xs font-semibold text-inkSoft mb-1.5 mr-1">برای کدوم هدف داری وقت می‌ذاری؟</label>
+            <select id="timer-goal-select" class="w-full px-4 py-3 rounded-2xl bg-blush border border-pink-200/80 text-ink text-sm font-medium focus:outline-none focus:ring-2 focus:ring-pastelPink">
+            </select>
+          </div>
+
+          <!-- Mode Toggle: Stopwatch vs Countdown -->
+          <div class="inline-flex p-1.5 rounded-2xl bg-blush border border-pink-100 w-full">
+            <button id="mode-stopwatch-btn" onclick="setTimerMode('stopwatch')" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition-all bg-white text-pink-600 shadow-sm">
+              کرنومتر
+            </button>
+            <button id="mode-countdown-btn" onclick="setTimerMode('countdown')" class="flex-1 py-2.5 rounded-xl text-sm font-bold transition-all text-inkSoft">
+              تایمر تمرکز (پومودورو)
+            </button>
+          </div>
+
+          <!-- Countdown Presets (only visible in countdown mode) -->
+          <div id="countdown-presets" class="hidden flex-wrap items-center justify-center gap-2">
+            <button onclick="setCountdownMinutes(15)" class="preset-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blush hover:bg-lavenderLight text-ink border border-pink-100 transition-colors">15 دقیقه</button>
+            <button onclick="setCountdownMinutes(25)" class="preset-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-lavenderLight text-purple-700 border border-purple-200 transition-colors">25 دقیقه</button>
+            <button onclick="setCountdownMinutes(45)" class="preset-btn px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-blush hover:bg-lavenderLight text-ink border border-pink-100 transition-colors">45 دقیقه</button>
+            <div class="flex items-center gap-1 bg-blush px-2.5 py-1 rounded-xl border border-pink-100">
+              <input id="custom-minutes-input" type="number" min="1" max="180" value="25" class="w-12 bg-transparent text-center text-xs font-bold text-ink focus:outline-none" />
+              <button onclick="applyCustomMinutes()" class="text-[11px] font-bold text-pink-600 px-1.5 py-0.5 rounded-lg bg-white">تنظیم</button>
+            </div>
+          </div>
+
+          <!-- Circular Timer Display -->
+          <div class="relative w-56 h-56 sm:w-64 sm:h-64 mx-auto flex items-center justify-center">
+            <svg class="w-full h-full" viewBox="0 0 220 220">
+              <circle cx="110" cy="110" r="96" fill="none" stroke="#FCE4EC" stroke-width="12" />
+              <circle id="timer-progress-ring" class="timer-ring" cx="110" cy="110" r="96" fill="none" stroke="url(#timerGrad)" stroke-width="12" stroke-linecap="round" stroke-dasharray="603.18" stroke-dashoffset="0" />
+              <defs>
+                <linearGradient id="timerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#F48FB1" />
+                  <stop offset="100%" stop-color="#B39DDB" />
+                </linearGradient>
+              </defs>
+            </svg>
+            <div class="absolute inset-0 flex flex-col items-center justify-center">
+              <span id="timer-display" class="text-4xl sm:text-5xl font-extrabold text-ink tracking-wider tabular-nums">00:00</span>
+              <span id="timer-status-text" class="text-xs font-medium text-inkSoft mt-2">آماده شروع</span>
+            </div>
+          </div>
+
+          <!-- Timer Controls -->
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button id="timer-start-btn" onclick="startTimer()" class="px-7 py-3 rounded-2xl bg-gradient-to-l from-pastelPink to-lavender text-white font-bold text-sm shadow-soft hover:opacity-95 transition-all min-w-[115px]">
+              ▶ شروع
+            </button>
+            <button id="timer-pause-btn" onclick="pauseTimer()" class="hidden px-7 py-3 rounded-2xl bg-peach text-white font-bold text-sm shadow-sm hover:opacity-95 transition-all min-w-[115px]">
+              ⏸ توقف
+            </button>
+            <button onclick="resetTimer()" class="px-5 py-3 rounded-2xl bg-blush hover:bg-pink-100/70 text-ink font-semibold text-sm border border-pink-100 transition-all">
+              ↻ ریست
+            </button>
+            <button id="timer-save-btn" onclick="saveTimerSession()" class="px-5 py-3 rounded-2xl bg-mintLight hover:bg-teal-100 text-teal-800 font-bold text-sm border border-teal-200/80 transition-all">
+              💾 ثبت زمان
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Session History -->
+      <div class="max-w-xl mx-auto bg-white rounded-3xl p-5 sm:p-6 shadow-card border border-pink-100/60">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-ink flex items-center gap-2">
+            <span>🕒</span>
+            <span>تاریخچه زمان‌های ثبت‌شده</span>
+          </h3>
+          <span class="text-xs text-inkSoft" id="session-log-count">0 جلسه</span>
+        </div>
+        <div id="session-history-list" class="space-y-2.5 max-h-64 overflow-y-auto pl-1"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: DAILY PLANNER ==================== -->
+    <section id="tab-planner" class="tab-panel hidden space-y-6">
+      <div class="max-w-2xl mx-auto space-y-5">
+        <!-- Motivational Quote -->
+        <div class="bg-gradient-to-l from-mintLight via-white to-peachLight rounded-3xl p-4 sm:p-5 border border-white shadow-card flex items-center gap-3">
+          <span class="text-2xl">🌷</span>
+          <p class="text-xs sm:text-sm font-medium text-ink leading-relaxed" id="planner-quote">
+            «برنامه‌ریزی یعنی امروز به خودت هدیه آرامش و نظم بدی.»
+          </p>
+        </div>
+
+        <!-- Add Task Card -->
+        <form onsubmit="addTask(event)" class="bg-white rounded-3xl p-5 shadow-card border border-pink-100/70 space-y-4">
+          <h2 class="font-bold text-ink flex items-center gap-2">
+            <span>✍️</span>
+            <span>اضافه کردن کار جدید</span>
+          </h2>
+          <input id="task-title-input" type="text" required placeholder="مثلاً: مطالعه ۲۰ صفحه کتاب، پیاده‌روی عصرانه..." class="w-full px-4 py-3 rounded-2xl bg-blush border border-pink-200/70 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-pastelPink" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-inkSoft mb-1 mr-1">اتصال به هدف (اختیاری)</label>
+              <select id="task-goal-select" class="w-full px-3.5 py-2.5 rounded-xl bg-blush border border-pink-200/70 text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-pastelPink">
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-inkSoft mb-1 mr-1">اولویت کار</label>
+              <select id="task-priority-select" class="w-full px-3.5 py-2.5 rounded-xl bg-blush border border-pink-200/70 text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-pastelPink">
+                <option value="high">🔴 اولویت بالا (مهم)</option>
+                <option value="medium" selected>🟡 اولویت متوسط</option>
+                <option value="low">🟢 اولویت معمولی</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-gradient-to-l from-pastelPink to-lavender text-white font-bold text-sm shadow-soft hover:opacity-95 transition-all">
+            + افزودن به برنامه امروز
+          </button>
+        </form>
+
+        <!-- Filter Pills -->
+        <div class="flex items-center justify-between gap-2">
+          <div class="inline-flex bg-white p-1 rounded-2xl shadow-sm border border-pink-100">
+            <button data-filter="all" onclick="setTaskFilter('all')" class="filter-btn px-4 py-1.5 rounded-xl text-xs font-bold transition-all bg-pastelPinkLight text-pink-700">همه</button>
+            <button data-filter="pending" onclick="setTaskFilter('pending')" class="filter-btn px-4 py-1.5 rounded-xl text-xs font-bold transition-all text-inkSoft">انجام‌نشده</button>
+            <button data-filter="done" onclick="setTaskFilter('done')" class="filter-btn px-4 py-1.5 rounded-xl text-xs font-bold transition-all text-inkSoft">انجام‌شده</button>
+          </div>
+          <span class="text-xs text-inkSoft font-medium" id="tasks-summary-label">0 کار</span>
+        </div>
+
+        <!-- Tasks List -->
+        <div id="planner-tasks-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Mobile Navigation Bar -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-pink-100 shadow-nav px-2 py-2">
+    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+      <button data-nav="dashboard" onclick="switchTab('dashboard')" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all">
+        <span class="text-xl mb-0.5">🏠</span>
+        <span class="text-[11px] font-semibold">داشبورد</span>
+      </button>
+      <button data-nav="goals" onclick="switchTab('goals')" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all">
+        <span class="text-xl mb-0.5">🐷</span>
+        <span class="text-[11px] font-semibold">اهداف و قلک</span>
+      </button>
+      <button data-nav="timer" onclick="switchTab('timer')" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all">
+        <span class="text-xl mb-0.5">⏱️</span>
+        <span class="text-[11px] font-semibold">زمان‌سنج</span>
+      </button>
+      <button data-nav="planner" onclick="switchTab('planner')" class="mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all">
+        <span class="text-xl mb-0.5">📝</span>
+        <span class="text-[11px] font-semibold">برنامه‌ریزی</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- Add / Edit Goal Modal -->
+  <div id="goal-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border border-pink-100 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 id="goal-modal-title" class="text-lg font-extrabold text-ink">افزودن هدف جدید 🎯</h3>
+        <button onclick="closeModal('goal-modal')" class="w-8 h-8 rounded-full bg-blush hover:bg-pink-100 text-inkSoft flex items-center justify-center">✕</button>
+      </div>
+      <form onsubmit="saveGoalForm(event)" class="space-y-4">
+        <input type="hidden" id="goal-edit-id" />
+        <div>
+          <label class="block text-xs font-semibold text-inkSoft mb-1.5 mr-1">عنوان هدف</label>
+          <input id="goal-title-input" type="text" required placeholder="مثلاً: یادگیری زبان انگلیسی" class="w-full px-4 py-3 rounded-2xl bg-blush border border-pink-200/70 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-pastelPink" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-inkSoft mb-1.5 mr-1">آیکون (ایموجی)</label>
+            <select id="goal-emoji-input" class="w-full px-3 py-3 rounded-2xl bg-blush border border-pink-200/70 text-sm text-ink focus:outline-none">
+              <option value="📚">📚 مطالعه کتاب</option>
+              <option value="🗣️">🗣️ زبان جدید</option>
+              <option value="🧘‍♀️">🧘‍♀️ ورزش و سلامتی</option>
+              <option value="💻">💻 کدنویسی / مهارت</option>
+              <option value="🎨">🎨 هنر و خلاقیت</option>
+              <option value="💰">💰 پس‌انداز</option>
+              <option value="🌸">🌸 مراقبت از خود</option>
+              <option value="✍️">✍️ نوشتن / ژورنال</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-inkSoft mb-1.5 mr-1">تعداد سکه هدف</label>
+            <input id="goal-target-input" type="number" min="1" max="365" value="30" required class="w-full px-4 py-3 rounded-2xl bg-blush border border-pink-200/70 text-sm text-ink font-bold focus:outline-none focus:ring-2 focus:ring-pastelPink" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-inkSoft mb-2 mr-1">رنگ پاستلی قلک</label>
+          <div class="flex items-center gap-3">
+            <label class="cursor-pointer">
+              <input type="radio" name="goal-color" value="pink" checked class="sr-only peer" />
+              <span class="block w-9 h-9 rounded-full bg-pastelPink ring-2 ring-offset-2 ring-transparent peer-checked:ring-pink-500 transition-all"></span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="goal-color" value="lavender" class="sr-only peer" />
+              <span class="block w-9 h-9 rounded-full bg-lavender ring-2 ring-offset-2 ring-transparent peer-checked:ring-purple-500 transition-all"></span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="goal-color" value="mint" class="sr-only peer" />
+              <span class="block w-9 h-9 rounded-full bg-mint ring-2 ring-offset-2 ring-transparent peer-checked:ring-teal-500 transition-all"></span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="goal-color" value="peach" class="sr-only peer" />
+              <span class="block w-9 h-9 rounded-full bg-peach ring-2 ring-offset-2 ring-transparent peer-checked:ring-orange-400 transition-all"></span>
+            </label>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 py-3 rounded-2xl bg-gradient-to-l from-pastelPink to-lavender text-white font-bold text-sm shadow-soft">ذخیره هدف</button>
+          <button type="button" onclick="closeModal('goal-modal')" class="px-5 py-3 rounded-2xl bg-blush text-ink font-semibold text-sm">انصراف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Install Guide Modal (PWA) -->
+  <div id="install-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-md p-6 shadow-2xl border border-pink-100 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-ink">📲 نصب روی گوشی (PWA)</h3>
+        <button onclick="closeModal('install-modal')" class="w-8 h-8 rounded-full bg-blush hover:bg-pink-100 text-inkSoft flex items-center justify-center">✕</button>
+      </div>
+      <p class="text-xs sm:text-sm text-inkSoft leading-relaxed">
+        می‌تونی این وب‌اپلیکیشن رو مثل یک برنامه واقعی به صفحه اصلی گوشیت اضافه کنی تا همیشه در دسترست باشه:
+      </p>
+      <div class="space-y-3 text-xs sm:text-sm">
+        <div class="p-3.5 rounded-2xl bg-blush border border-pink-100">
+          <p class="font-bold text-pink-600 mb-1">🍎 در گوشی‌های آیفون (Safari):</p>
+          <p class="text-ink leading-relaxed">دکمه <strong>Share</strong> (مربع با فلش رو به بالا) در پایین صفحه رو بزن و گزینه <strong>Add to Home Screen</strong> رو انتخاب کن.</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-mintLight/70 border border-teal-100">
+          <p class="font-bold text-teal-700 mb-1">🤖 در گوشی‌های اندروید (Chrome):</p>
+          <p class="text-ink leading-relaxed">روی منوی سه‌نقطه بالا سمت راست بزن و گزینه <strong>Add to Home screen</strong> یا <strong>Install App</strong> رو انتخاب کن.</p>
+        </div>
+      </div>
+      <button onclick="closeModal('install-modal')" class="w-full py-3 rounded-2xl bg-gradient-to-l from-pastelPink to-lavender text-white font-bold text-sm shadow-soft">متوجه شدم 🌸</button>
+    </div>
+  </div>
+
+  <!-- Bonus Coin Prompt Modal (after Task Complete or Timer Save) -->
+  <div id="bonus-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-ink/30 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl w-full max-w-sm p-6 shadow-2xl border border-amber-100 text-center space-y-4">
+      <div class="w-16 h-16 mx-auto rounded-full bg-amber-50 border-2 border-amber-200 flex items-center justify-center text-4xl">🪙</div>
+      <h3 class="text-lg font-extrabold text-ink">آفرین به تو! 🎉</h3>
+      <p id="bonus-modal-text" class="text-sm text-inkSoft leading-relaxed">دوست داری یه سکه جایزه بندازی توی قلک این هدف؟</p>
+      <div class="flex gap-2">
+        <button id="bonus-confirm-btn" class="flex-1 py-3 rounded-2xl bg-gradient-to-l from-goldDark to-goldCoin text-white font-bold text-sm shadow-coin">آره، سکه بنداز! ✨</button>
+        <button onclick="closeModal('bonus-modal')" class="px-4 py-3 rounded-2xl bg-blush text-ink font-semibold text-sm">بعداً</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       STATE & PERSISTENCE (localStorage)
+    ============================================================ */
+    const STORAGE_KEY = 'qolak_hadafha_state_v1';
+
+    const COLOR_MAP = {
+      pink:     { bg: 'bg-pastelPinkLight', border: 'border-pink-200', bar: 'bg-pastelPink', text: 'text-pink-600', jarTint: '#F48FB1' },
+      lavender: { bg: 'bg-lavenderLight',   border: 'border-purple-200', bar: 'bg-lavender', text: 'text-purple-600', jarTint: '#B39DDB' },
+      mint:     { bg: 'bg-mintLight',       border: 'border-teal-200', bar: 'bg-mint', text: 'text-teal-600', jarTint: '#80CBC4' },
+      peach:    { bg: 'bg-peachLight',      border: 'border-orange-200', bar: 'bg-peach', text: 'text-orange-600', jarTint: '#FFAB91' },
+    };
+
+    const QUOTES = [
+      '«هر قدم کوچکی که امروز برمی‌داری، سکه‌ای ارزشمند توی قلک آینده‌ی درخشانته.»',
+      '«موفقیت جمعِ تلاش‌های کوچیکیه که هر روز با عشق تکرارشون می‌کنی.»',
+      '«به خودت افتخار کن؛ همین که شروع کردی یعنی از دیروز جلوتر هستی 🌸»',
+      '«قرار نیست همه‌چیز عالی باشه، فقط کافیه هر روز یک درصد بهتر بشی.»',
+      '«برنامه‌ریزی یعنی امروز به خودت هدیه آرامش و نظم بدی.»',
+    ];
+
+    const defaultState = {
+      soundEnabled: true,
+      goals: [
+        { id: 'g1', title: 'مطالعه کتاب', emoji: '📚', color: 'pink', targetCoins: 30, coins: 8, totalSeconds: 5400 },
+        { id: 'g2', title: 'یادگیری زبان جدید', emoji: '🗣️', color: 'lavender', targetCoins: 40, coins: 12, totalSeconds: 7200 },
+        { id: 'g3', title: 'ورزش و سلامتی', emoji: '🧘‍♀️', color: 'mint', targetCoins: 20, coins: 5, totalSeconds: 3000 },
+      ],
+      tasks: [
+        { id: 't1', title: 'خواندن ۲۰ صفحه از کتاب جدید', goalId: 'g1', priority: 'high', done: false },
+        { id: 't2', title: 'مرور ۱۵ لغت جدید و تمرین شنیداری', goalId: 'g2', priority: 'medium', done: false },
+        { id: 't3', title: '۳۰ دقیقه پیاده‌روی یا یوگا', goalId: 'g3', priority: 'low', done: true },
+      ],
+      coinHistory: [
+        { id: 'c1', goalId: 'g2', goalTitle: 'یادگیری زبان جدید', emoji: '🗣️', date: new Date().toLocaleDateString('fa-IR') },
+        { id: 'c2', goalId: 'g1', goalTitle: 'مطالعه کتاب', emoji: '📚', date: new Date().toLocaleDateString('fa-IR') },
+      ],
+      sessionHistory: [
+        { id: 's1', goalId: 'g1', goalTitle: 'مطالعه کتاب', emoji: '📚', seconds: 1500, date: new Date().toLocaleDateString('fa-IR') },
+      ],
+    };
+
+    let state = loadState();
+    let currentTab = 'dashboard';
+    let taskFilter = 'all';
+
+    // Timer Runtime State
+    let timerMode = 'stopwatch'; // 'stopwatch' | 'countdown'
+    let timerInterval = null;
+    let timerRunning = false;
+    let stopwatchSeconds = 0;
+    let countdownTotalSeconds = 25 * 60;
+    let countdownRemainingSeconds = 25 * 60;
+    const CIRCLE_CIRCUMFERENCE = 603.18;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(defaultState), ...parsed };
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        console.warn('Could not save state', e);
+      }
+    }
+
+    /* ============================================================
+       UTILITIES (Audio Chime, Sparkles, Toast, Formatters)
+    ============================================================ */
+    function playChimeSound() {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        // Soft bright coin chime (two gentle notes)
+        [880, 1318.5].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.12, now + i * 0.08 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.08 + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.08);
+          osc.stop(now + i * 0.08 + 0.4);
+        });
+      } catch (e) {}
+    }
+
+    function triggerSparkles(x, y) {
+      const colors = ['#FFD54F', '#F48FB1', '#B39DDB', '#80CBC4', '#FFAB91'];
+      for (let i = 0; i < 12; i++) {
+        const dot = document.createElement('span');
+        dot.className = 'sparkle-dot';
+        const angle = (Math.PI * 2 * i) / 12;
+        const dist = 36 + Math.random() * 28;
+        dot.style.left = `${x}px`;
+        dot.style.top = `${y}px`;
+        dot.style.backgroundColor = colors[i % colors.length];
+        dot.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+        dot.style.setProperty('--ty', `${Math.sin(angle) * dist}px`);
+        document.body.appendChild(dot);
+        setTimeout(() => dot.remove(), 800);
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'success'
+        ? 'bg-white border-pink-200 text-ink'
+        : type === 'warning'
+          ? 'bg-amber-50 border-amber-200 text-amber-800'
+          : 'bg-white border-purple-200 text-ink';
+      toast.className = `toast-anim px-4 py-2.5 rounded-2xl border shadow-soft text-xs sm:text-sm font-semibold flex items-center gap-2 ${bg}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s';
+        setTimeout(() => toast.remove(), 260);
+      }, 2600);
+    }
+
+    function formatTimePersian(totalSeconds) {
+      const s = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(s / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      if (h > 0) return `${h} ساعت و ${m} دقیقه`;
+      if (m > 0) return `${m} دقیقه`;
+      return `${sec} ثانیه`;
+    }
+
+    function formatClock(totalSeconds) {
+      const s = Math.max(0, Math.floor(totalSeconds));
+      const m = Math.floor(s / 60);
+      const sec = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      saveState();
+      updateSoundIcon();
+      showToast(state.soundEnabled ? 'صدای سکه روشن شد 🔔' : 'صدای سکه بی‌صدا شد 🔕');
+    }
+
+    function updateSoundIcon() {
+      const btn = document.getElementById('sound-toggle-btn');
+      btn.textContent = state.soundEnabled ? '🔔' : '🔕';
+    }
+
+    /* ============================================================
+       SVG PIGGY BANK / GLASS JAR GENERATOR
+    ============================================================ */
+    function renderJarSVG(coins, target, colorKey) {
+      const ratio = Math.min(1, target > 0 ? coins / target : 0);
+      const visibleCoins = Math.min(12, Math.round(ratio * 12));
+      const palette = COLOR_MAP[colorKey] || COLOR_MAP.pink;
+
+      // Coin coordinates inside the jar (bottom up)
+      const coinPositions = [
+        [40, 88], [58, 88], [49, 82],
+        [34, 78], [64, 78], [49, 73],
+        [39, 68], [59, 68], [49, 61],
+        [40, 56], [58, 56], [49, 49]
+      ];
+
+      let coinsMarkup = '';
+      for (let i = 0; i < visibleCoins; i++) {
+        const [cx, cy] = coinPositions[i];
+        coinsMarkup += `
+          <ellipse cx="${cx}" cy="${cy}" rx="9" ry="5" fill="#FFD54F" stroke="#F9A825" stroke-width="1.2" />
+          <ellipse cx="${cx}" cy="${cy - 1.5}" rx="6" ry="2.6" fill="#FFE082" opacity="0.85" />
+        `;
+      }
+
+      return `
+        <svg viewBox="0 0 100 105" class="w-24 h-24 mx-auto drop-shadow-sm">
+          <!-- Soft Lid -->
+          <rect x="31" y="10" width="38" height="10" rx="5" fill="${palette.jarTint}" />
+          <rect x="38" y="6" width="24" height="5" rx="2.5" fill="#FFF" opacity="0.5" />
+          <!-- Coin Slot -->
+          <rect x="42" y="13.5" width="16" height="2.6" rx="1.3" fill="#4A3F4B" opacity="0.45" />
+          <!-- Glass Jar Body -->
+          <path d="M27,24 Q20,28 20,42 L20,82 Q20,97 38,97 L62,97 Q80,97 80,82 L80,42 Q80,28 73,24 Z"
+                fill="rgba(255,255,255,0.88)" stroke="${palette.jarTint}" stroke-width="2.5" />
+          <!-- Stacked Coins -->
+          ${coinsMarkup}
+          <!-- Glass Reflection -->
+          <path d="M29,34 L29,76" stroke="white" stroke-width="4" stroke-linecap="round" opacity="0.7" />
+          <circle cx="29" cy="83" r="2.2" fill="white" opacity="0.7" />
+        </svg>
+      `;
+    }
+
+    /* ============================================================
+       NAVIGATION & MODALS
+    ============================================================ */
+    function switchTab(tabId) {
+      currentTab = tabId;
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+      // Desktop nav styling
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.dataset.nav === tabId) {
+          btn.className = 'nav-btn px-4 py-2 rounded-xl text-sm font-bold transition-all bg-white text-pink-600 shadow-sm';
+        } else {
+          btn.className = 'nav-btn px-4 py-2 rounded-xl text-sm font-medium transition-all text-inkSoft hover:text-ink';
+        }
+      });
+
+      // Mobile nav styling
+      document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+        if (btn.dataset.nav === tabId) {
+          btn.className = 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all bg-pastelPinkLight text-pink-600';
+        } else {
+          btn.className = 'mobile-nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition-all text-inkSoft';
+        }
+      });
+
+      renderAll();
+    }
+
+    function openModal(id) {
+      const m = document.getElementById(id);
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+
+    /* ============================================================
+       GOALS & COIN DROP LOGIC
+    ============================================================ */
+    function openAddGoalModal() {
+      document.getElementById('goal-modal-title').textContent = 'افزودن هدف جدید 🎯';
+      document.getElementById('goal-edit-id').value = '';
+      document.getElementById('goal-title-input').value = '';
+      document.getElementById('goal-emoji-input').value = '📚';
+      document.getElementById('goal-target-input').value = 30;
+      document.querySelector('input[name="goal-color"][value="pink"]').checked = true;
+      openModal('goal-modal');
+    }
+
+    function openEditGoalModal(goalId) {
+      const goal = state.goals.find(g => g.id === goalId);
+      if (!goal) return;
+      document.getElementById('goal-modal-title').textContent = 'ویرایش هدف ✏️';
+      document.getElementById('goal-edit-id').value = goal.id;
+      document.getElementById('goal-title-input').value = goal.title;
+      document.getElementById('goal-emoji-input').value = goal.emoji;
+      document.getElementById('goal-target-input').value = goal.targetCoins;
+      const colorRadio = document.querySelector(`input[name="goal-color"][value="${goal.color}"]`);
+      if (colorRadio) colorRadio.checked = true;
+      openModal('goal-modal');
+    }
+
+    function saveGoalForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('goal-edit-id').value;
+      const title = document.getElementById('goal-title-input').value.trim();
+      const emoji = document.getElementById('goal-emoji-input').value;
+      const targetCoins = Math.max(1, parseInt(document.getElementById('goal-target-input').value, 10) || 30);
+      const color = document.querySelector('input[name="goal-color"]:checked')?.value || 'pink';
+
+      if (!title) return;
+
+      if (editId) {
+        const goal = state.goals.find(g => g.id === editId);
+        if (goal) {
+          goal.title = title;
+          goal.emoji = emoji;
+          goal.targetCoins = targetCoins;
+          goal.color = color;
+          showToast('هدف با موفقیت ویرایش شد ✨');
+        }
+      } else {
+        state.goals.push({
+          id: 'g_' + Date.now(),
+          title,
+          emoji,
+          color,
+          targetCoins,
+          coins: 0,
+          totalSeconds: 0,
+        });
+        showToast('قلک هدف جدید ساخته شد 🎉');
+      }
+
+      saveState();
+      closeModal('goal-modal');
+      renderAll();
+    }
+
+    function deleteGoal(goalId) {
+      const idx = state.goals.findIndex(g => g.id === goalId);
+      if (idx === -1) return;
+      const removed = state.goals.splice(idx, 1)[0];
+      state.tasks.forEach(t => { if (t.goalId === goalId) t.goalId = ''; });
+      saveState();
+      renderAll();
+      showToast(`هدف «${removed.title}» حذف شد`);
+    }
+
+    function dropCoin(goalId, event) {
+      const goal = state.goals.find(g => g.id === goalId);
+      if (!goal) return;
+
+      goal.coins += 1;
+      state.coinHistory.unshift({
+        id: 'c_' + Date.now(),
+        goalId: goal.id,
+        goalTitle: goal.title,
+        emoji: goal.emoji,
+        date: new Date().toLocaleDateString('fa-IR') + ' - ' + new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+      });
+      if (state.coinHistory.length > 40) state.coinHistory.pop();
+
+      saveState();
+      playChimeSound();
+
+      // Sparkles near click
+      if (event) {
+        const rect = event.currentTarget.getBoundingClientRect();
+        triggerSparkles(rect.left + rect.width / 2, rect.top);
+      }
+
+      // Render & trigger coin drop animation on the jar
+      renderAll();
+      const jarWrap = document.getElementById(`jar-wrap-${goalId}`);
+      if (jarWrap) {
+        jarWrap.classList.remove('animate-jar-bounce');
+        void jarWrap.offsetWidth;
+        jarWrap.classList.add('animate-jar-bounce');
+
+        const coinEl = document.createElement('div');
+        coinEl.className = 'absolute top-2 left-1/2 -translate-x-1/2 text-2xl pointer-events-none animate-coin-drop z-10';
+        coinEl.textContent = '🪙';
+        jarWrap.appendChild(coinEl);
+        setTimeout(() => coinEl.remove(), 900);
+      }
+
+      if (goal.coins === goal.targetCoins) {
+        showToast(`هوراا! قلک «${goal.title}» پر شد 🎉🥳`);
+      } else {
+        showToast(`یک سکه طلایی رفت توی قلک «${goal.title}»! 🪙`);
+      }
+    }
+
+    function promptBonusCoin(goalId, contextMessage) {
+      const goal = state.goals.find(g => g.id === goalId);
+      if (!goal) return;
+      document.getElementById('bonus-modal-text').textContent = contextMessage;
+      const btn = document.getElementById('bonus-confirm-btn');
+      btn.onclick = (e) => {
+        closeModal('bonus-modal');
+        dropCoin(goal.id, e);
+      };
+      openModal('bonus-modal');
+    }
+
+    /* ============================================================
+       TIMER & STOPWATCH LOGIC
+    ============================================================ */
+    function setTimerMode(mode) {
+      pauseTimer();
+      timerMode = mode;
+      const swBtn = document.getElementById('mode-stopwatch-btn');
+      const cdBtn = document.getElementById('mode-countdown-btn');
+      const presets = document.getElementById('countdown-presets');
+
+      if (mode === 'stopwatch') {
+        swBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold transition-all bg-white text-pink-600 shadow-sm';
+        cdBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold transition-all text-inkSoft';
+        presets.classList.add('hidden');
+        presets.classList.remove('flex');
+      } else {
+        cdBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold transition-all bg-white text-purple-600 shadow-sm';
+        swBtn.className = 'flex-1 py-2.5 rounded-xl text-sm font-bold transition-all text-inkSoft';
+        presets.classList.remove('hidden');
+        presets.classList.add('flex');
+      }
+      updateTimerDisplay();
+    }
+
+    function setCountdownMinutes(mins) {
+      pauseTimer();
+      countdownTotalSeconds = mins * 60;
+      countdownRemainingSeconds = countdownTotalSeconds;
+      document.getElementById('custom-minutes-input').value = mins;
+      updateTimerDisplay();
+    }
+
+    function applyCustomMinutes() {
+      const val = parseInt(document.getElementById('custom-minutes-input').value, 10);
+      if (!val || val < 1 || val > 180) {
+        showToast('لطفاً عددی بین ۱ تا ۱۸۰ دقیقه وارد کن', 'warning');
+        return;
+      }
+      setCountdownMinutes(val);
+      showToast(`تایمر روی ${val} دقیقه تنظیم شد`);
+    }
+
+    function startTimer() {
+      if (timerRunning) return;
+      timerRunning = true;
+      document.getElementById('timer-start-btn').classList.add('hidden');
+      document.getElementById('timer-pause-btn').classList.remove('hidden');
+      document.getElementById('timer-status-text').textContent = timerMode === 'stopwatch' ? 'در حال ثبت زمان...' : 'در حال تمرکز عمیق...';
+
+      timerInterval = setInterval(() => {
+        if (timerMode === 'stopwatch') {
+          stopwatchSeconds++;
+        } else {
+          if (countdownRemainingSeconds > 0) {
+            countdownRemainingSeconds--;
+          } else {
+            pauseTimer();
+            playChimeSound();
+            showToast('زمان تمرکز تموم شد! خسته نباشی 🌸');
+            saveTimerSession();
+            return;
+          }
+        }
+        updateTimerDisplay();
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      timerRunning = false;
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      document.getElementById('timer-start-btn').classList.remove('hidden');
+      document.getElementById('timer-pause-btn').classList.add('hidden');
+      document.getElementById('timer-status-text').textContent = 'متوقف شده';
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      if (timerMode === 'stopwatch') {
+        stopwatchSeconds = 0;
+      } else {
+        countdownRemainingSeconds = countdownTotalSeconds;
+      }
+      document.getElementById('timer-status-text').textContent = 'آماده شروع';
+      updateTimerDisplay();
+    }
+
+    function updateTimerDisplay() {
+      const display = document.getElementById('timer-display');
+      const ring = document.getElementById('timer-progress-ring');
+
+      if (timerMode === 'stopwatch') {
+        display.textContent = formatClock(stopwatchSeconds);
+        const progress = (stopwatchSeconds % 60) / 60;
+        ring.style.strokeDashoffset = CIRCLE_CIRCUMFERENCE * (1 - progress);
+      } else {
+        display.textContent = formatClock(countdownRemainingSeconds);
+        const progress = countdownTotalSeconds > 0 ? countdownRemainingSeconds / countdownTotalSeconds : 0;
+        ring.style.strokeDashoffset = CIRCLE_CIRCUMFERENCE * (1 - progress);
+      }
+    }
+
+    function saveTimerSession() {
+      const goalId = document.getElementById('timer-goal-select').value;
+      const goal = state.goals.find(g => g.id === goalId);
+      if (!goal) {
+        showToast('ابتدا یک هدف ایجاد و انتخاب کن', 'warning');
+        return;
+      }
+
+      const recordedSeconds = timerMode === 'stopwatch'
+        ? stopwatchSeconds
+        : (countdownTotalSeconds - countdownRemainingSeconds);
+
+      if (recordedSeconds < 5) {
+        showToast('حداقل ۵ ثانیه زمان باید ثبت شده باشد', 'warning');
+        return;
+      }
+
+      pauseTimer();
+      goal.totalSeconds = (goal.totalSeconds || 0) + recordedSeconds;
+      state.sessionHistory.unshift({
+        id: 's_' + Date.now(),
+        goalId: goal.id,
+        goalTitle: goal.title,
+        emoji: goal.emoji,
+        seconds: recordedSeconds,
+        date: new Date().toLocaleDateString('fa-IR') + ' - ' + new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })
+      });
+      if (state.sessionHistory.length > 40) state.sessionHistory.pop();
+
+      saveState();
+      resetTimer();
+      renderAll();
+      showToast(`${formatTimePersian(recordedSeconds)} برای «${goal.title}» ثبت شد ✨`);
+      promptBonusCoin(goal.id, `آفرین! ${formatTimePersian(recordedSeconds)} روی هدف «${goal.title}» تمرکز کردی. دوست داری یه سکه جایزه بندازی توی قلکش؟`);
+    }
+
+    /* ============================================================
+       DAILY PLANNER LOGIC
+    ============================================================ */
+    function addTask(e) {
+      e.preventDefault();
+      const input = document.getElementById('task-title-input');
+      const title = input.value.trim();
+      const goalId = document.getElementById('task-goal-select').value;
+      const priority = document.getElementById('task-priority-select').value;
+      if (!title) return;
+
+      state.tasks.unshift({
+        id: 't_' + Date.now(),
+        title,
+        goalId,
+        priority,
+        done: false
+      });
+
+      input.value = '';
+      saveState();
+      renderAll();
+      showToast('کار جدید به برنامه‌ات اضافه شد 📝');
+    }
+
+    function toggleTask(taskId) {
+      const task = state.tasks.find(t => t.id === taskId);
+      if (!task) return;
+      task.done = !task.done;
+      saveState();
+      renderAll();
+
+      if (task.done && task.goalId) {
+        const goal = state.goals.find(g => g.id === task.goalId);
+        if (goal) {
+          promptBonusCoin(goal.id, `کار «${task.title}» انجام شد! دوست داری یه سکه بندازی توی قلک «${goal.title}»؟`);
+        }
+      } else if (task.done) {
+        showToast('عالی! یه کار دیگه انجام شد ✨');
+      }
+    }
+
+    function deleteTask(taskId) {
+      state.tasks = state.tasks.filter(t => t.id !== taskId);
+      saveState();
+      renderAll();
+      showToast('کار حذف شد');
+    }
+
+    function setTaskFilter(filter) {
+      taskFilter = filter;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.className = 'filter-btn px-4 py-1.5 rounded-xl text-xs font-bold transition-all bg-pastelPinkLight text-pink-700';
+        } else {
+          btn.className = 'filter-btn px-4 py-1.5 rounded-xl text-xs font-bold transition-all text-inkSoft hover:text-ink';
+        }
+      });
+      renderPlanner();
+    }
+
+    /* ============================================================
+       RENDERING FUNCTIONS
+    ============================================================ */
+    function renderAll() {
+      renderGoalSelects();
+      renderDashboard();
+      renderGoals();
+      renderSessionHistory();
+      renderPlanner();
+    }
+
+    function renderGoalSelects() {
+      const timerSelect = document.getElementById('timer-goal-select');
+      const taskSelect = document.getElementById('task-goal-select');
+
+      const prevTimerVal = timerSelect.value;
+      const prevTaskVal = taskSelect.value;
+
+      if (state.goals.length === 0) {
+        timerSelect.innerHTML = `<option value="">هنوز هدفی نساختی</option>`;
+      } else {
+        timerSelect.innerHTML = state.goals
+          .map(g => `<option value="${g.id}">${g.emoji} ${g.title}</option>`)
+          .join('');
+        if (state.goals.some(g => g.id === prevTimerVal)) timerSelect.value = prevTimerVal;
+      }
+
+      taskSelect.innerHTML = `<option value="">بدون اتصال به هدف</option>` +
+        state.goals.map(g => `<option value="${g.id}">${g.emoji} ${g.title}</option>`).join('');
+      if (state.goals.some(g => g.id === prevTaskVal)) taskSelect.value = prevTaskVal;
+    }
+
+    function renderDashboard() {
+      const totalCoins = state.goals.reduce((sum, g) => sum + g.coins, 0);
+      const totalSeconds = state.goals.reduce((sum, g) => sum + (g.totalSeconds || 0), 0);
+
+      document.getElementById('stat-total-coins').textContent = totalCoins;
+      document.getElementById('stat-total-time').textContent = formatTimePersian(totalSeconds);
+      document.getElementById('stat-active-goals').textContent = state.goals.length;
+
+      // Quick Goals List
+      const dashGoals = document.getElementById('dashboard-goals-list');
+      if (state.goals.length === 0) {
+        dashGoals.innerHTML = `<p class="text-xs text-inkSoft text-center py-6">هنوز هدفی اضافه نکردی 🌸</p>`;
+      } else {
+        dashGoals.innerHTML = state.goals.slice(0, 3).map(g => {
+          const pct = Math.min(100, Math.round((g.coins / g.targetCoins) * 100));
+          const c = COLOR_MAP[g.color] || COLOR_MAP.pink;
+          return `
+            <div class="p-3.5 rounded-2xl bg-blush/80 border border-pink-100/80 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 flex-1 min-w-0">
+                <div class="w-10 h-10 rounded-xl ${c.bg} flex items-center justify-center text-xl shrink-0">${g.emoji}</div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between text-xs font-bold text-ink mb-1">
+                    <span class="truncate">${g.title}</span>
+                    <span class="text-amber-600 shrink-0 mr-2">${g.coins}/${g.targetCoins} 🪙</span>
+                  </div>
+                  <div class="h-2 bg-white rounded-full overflow-hidden">
+                    <div class="h-full ${c.bar} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                  </div>
+                </div>
+              </div>
+              <button onclick="dropCoin('${g.id}', event)" class="px-3 py-2 rounded-xl bg-gradient-to-l from-goldDark to-goldCoin text-white text-xs font-bold shadow-coin hover:scale-105 transition-transform shrink-0">
+                + سکه
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Pending Tasks List
+      const dashTasks = document.getElementById('dashboard-tasks-list');
+      const pending = state.tasks.filter(t => !t.done);
+      if (pending.length === 0) {
+        dashTasks.innerHTML = `<p class="text-xs text-inkSoft text-center py-6">همه کارهای امروزت انجام شده! آفرین 🎉</p>`;
+      } else {
+        dashTasks.innerHTML = pending.slice(0, 4).map(t => {
+          const dot = t.priority === 'high' ? 'bg-rose-400' : t.priority === 'medium' ? 'bg-amber-400' : 'bg-emerald-400';
+          return `
+            <div class="flex items-center gap-3 p-3 rounded-2xl bg-blush/70 border border-pink-100/70">
+              <button onclick="toggleTask('${t.id}')" class="w-5 h-5 rounded-full border-2 border-pastelPink flex items-center justify-center shrink-0 hover:bg-pastelPinkLight transition-colors"></button>
+              <span class="text-xs sm:text-sm font-medium text-ink flex-1 truncate">${t.title}</span>
+              <span class="w-2.5 h-2.5 rounded-full ${dot} shrink-0"></span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function renderGoals() {
+      const grid = document.getElementById('goals-grid');
+      if (state.goals.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full bg-white rounded-3xl p-10 text-center border border-dashed border-pink-200">
+            <div class="text-5xl mb-3">🐷</div>
+            <p class="font-bold text-ink mb-1">هنوز قلک هدفی نساختی!</p>
+            <p class="text-xs text-inkSoft mb-4">اولین هدفت رو اضافه کن تا با هم شروع به جمع کردن سکه کنیم.</p>
+            <button onclick="openAddGoalModal()" class="px-5 py-2.5 rounded-2xl bg-pastelPink text-white text-sm font-bold shadow-soft">+ افزودن هدف</button>
+          </div>
+        `;
+      } else {
+        grid.innerHTML = state.goals.map(g => {
+          const pct = Math.min(100, Math.round((g.coins / g.targetCoins) * 100));
+          const c = COLOR_MAP[g.color] || COLOR_MAP.pink;
+          return `
+            <div class="bg-white rounded-3xl p-5 shadow-card border ${c.border} flex flex-col justify-between gap-4 relative overflow-hidden">
+              <!-- Top Actions -->
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-10 h-10 rounded-2xl ${c.bg} flex items-center justify-center text-xl shrink-0">${g.emoji}</span>
+                  <div class="min-w-0">
+                    <h3 class="font-bold text-ink text-sm sm:text-base truncate">${g.title}</h3>
+                    <p class="text-[11px] text-inkSoft">⏱ ${formatTimePersian(g.totalSeconds || 0)}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button onclick="openEditGoalModal('${g.id}')" title="ویرایش" class="w-7 h-7 rounded-lg bg-blush hover:bg-purple-100 text-xs flex items-center justify-center">✏️</button>
+                  <button onclick="deleteGoal('${g.id}')" title="حذف" class="w-7 h-7 rounded-lg bg-blush hover:bg-rose-100 text-xs flex items-center justify-center">🗑️</button>
+                </div>
+              </div>
+
+              <!-- Visual Piggy Bank Jar -->
+              <div id="jar-wrap-${g.id}" class="relative py-1">
+                ${renderJarSVG(g.coins, g.targetCoins, g.color)}
+              </div>
+
+              <!-- Progress Bar -->
+              <div>
+                <div class="flex items-center justify-between text-xs font-bold mb-1.5">
+                  <span class="${c.text}">${pct}% تکمیل</span>
+                  <span class="text-amber-600">${g.coins} از ${g.targetCoins} سکه</span>
+                </div>
+                <div class="h-2.5 bg-blush rounded-full overflow-hidden">
+                  <div class="h-full ${c.bar} rounded-full transition-all duration-500" style="width: ${pct}%"></div>
+                </div>
+              </div>
+
+              <!-- Drop Coin Button -->
+              <button onclick="dropCoin('${g.id}', event)" class="w-full py-3 rounded-2xl bg-gradient-to-l from-goldDark via-amber-400 to-goldCoin text-white font-extrabold text-sm shadow-coin hover:opacity-95 active:scale-[0.98] transition-all flex items-center justify-center gap-2">
+                <span>🪙</span>
+                <span>+ انداختن سکه</span>
+              </button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Coin History
+      const historyEl = document.getElementById('coin-history-list');
+      document.getElementById('coin-log-count').textContent = `${state.coinHistory.length} مورد`;
+      if (state.coinHistory.length === 0) {
+        historyEl.innerHTML = `<p class="text-xs text-inkSoft text-center py-4">هنوز سکه‌ای ثبت نشده</p>`;
+      } else {
+        historyEl.innerHTML = state.coinHistory.map(item => `
+          <div class="flex items-center justify-between p-2.5 rounded-xl bg-blush/60 border border-pink-100/50 text-xs">
+            <div class="flex items-center gap-2">
+              <span>${item.emoji}</span>
+              <span class="font-semibold text-ink">یک سکه در قلک «${item.goalTitle}»</span>
+            </div>
+            <span class="text-inkSoft text-[11px]">${item.date}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderSessionHistory() {
+      const el = document.getElementById('session-history-list');
+      document.getElementById('session-log-count').textContent = `${state.sessionHistory.length} جلسه`;
+      if (state.sessionHistory.length === 0) {
+        el.innerHTML = `<p class="text-xs text-inkSoft text-center py-4">هنوز زمانی ثبت نشده، تایمر رو شروع کن!</p>`;
+      } else {
+        el.innerHTML = state.sessionHistory.map(s => `
+          <div class="flex items-center justify-between p-3 rounded-2xl bg-blush/70 border border-pink-100/60 text-xs">
+            <div class="flex items-center gap-2.5">
+              <span class="text-lg">${s.emoji}</span>
+              <div>
+                <p class="font-bold text-ink">${s.goalTitle}</p>
+                <p class="text-[11px] text-inkSoft">${s.date}</p>
+              </div>
+            </div>
+            <span class="px-3 py-1 rounded-xl bg-mintLight text-teal-800 font-bold">${formatTimePersian(s.seconds)}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function renderPlanner() {
+      const list = document.getElementById('planner-tasks-list');
+      let filtered = state.tasks;
+      if (taskFilter === 'pending') filtered = state.tasks.filter(t => !t.done);
+      if (taskFilter === 'done') filtered = state.tasks.filter(t => t.done);
+
+      document.getElementById('tasks-summary-label').textContent = `${filtered.length} کار`;
+
+      if (filtered.length === 0) {
+        list.innerHTML = `
+          <div class="bg-white rounded-3xl p-8 text-center border border-dashed border-pink-200">
+            <p class="text-sm text-inkSoft">در این بخش هیچ کاری ثبت نشده 🌸</p>
+          </div>
+        `;
+        return;
+      }
+
+      list.innerHTML = filtered.map(t => {
+        const goal = state.goals.find(g => g.id === t.goalId);
+        const dot = t.priority === 'high' ? 'bg-rose-400' : t.priority === 'medium' ? 'bg-amber-400' : 'bg-emerald-400';
+        return `
+          <div class="bg-white rounded-2xl p-4 shadow-card border border-pink-100/60 flex items-center justify-between gap-3 transition-all ${t.done ? 'opacity-70' : ''}">
+            <div class="flex items-center gap-3 flex-1 min-w-0">
+              <button onclick="toggleTask('${t.id}')" class="w-6 h-6 rounded-full border-2 ${t.done ? 'bg-mint border-mint text-white' : 'border-pastelPink hover:bg-pastelPinkLight'} flex items-center justify-center shrink-0 transition-colors text-xs font-bold">
+                ${t.done ? '✓' : ''}
+              </button>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-ink ${t.done ? 'line-through text-inkSoft' : ''} truncate">${t.title}</p>
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="w-2 h-2 rounded-full ${dot}"></span>
+                  ${goal ? `<span class="text-[11px] px-2 py-0.5 rounded-lg bg-blush text-inkSoft font-medium">${goal.emoji} ${goal.title}</span>` : ''}
+                </div>
+              </div>
+            </div>
+            <button onclick="deleteTask('${t.id}')" class="w-8 h-8 rounded-xl bg-blush hover:bg-rose-100 text-inkSoft text-xs flex items-center justify-center shrink-0">🗑️</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    /* ============================================================
+       INIT ON LOAD
+    ============================================================ */
+    window.addEventListener('DOMContentLoaded', () => {
+      // Today's Persian date
+      try {
+        const todayStr = new Date().toLocaleDateString('fa-IR', { weekday: 'long', day: 'numeric', month: 'long' });
+        document.getElementById('today-date-label').textContent = todayStr;
+      } catch (e) {}
+
+      // Random motivational quotes
+      const q1 = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+      const q2 = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+      document.getElementById('daily-quote').textContent = q1;
+      document.getElementById('planner-quote').textContent = q2;
+
+      updateSoundIcon();
+      updateTimerDisplay();
+      switchTab('dashboard');
+    });
+  </script>
+</body>
+</html>
