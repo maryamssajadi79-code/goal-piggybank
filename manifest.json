@@ -1,8 +1,9 @@
 {
   "name": "قلک هدف‌ها",
   "short_name": "قلک هدف‌ها",
-  "start_url": "./",
-  "scope": "./",
+  "id": "/goal-piggybank/",
+  "start_url": "/goal-piggybank/",
+  "scope": "/goal-piggybank/",
   "display": "standalone",
   "background_color": "#fff5f7",
   "theme_color": "#f48fb1",
