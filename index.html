@@ -2039,5 +2039,64 @@
       navigator.serviceWorker.register('./sw.js');
     }
   </script>
+  <script>
+  const SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbyxurWTdO7yiu_4YOCpsJh-Rz6Mkq8ld9RIWs64BZs6iuhZVjmkMy0PbjTP6MTs_gLd/exec';
+
+  // ارسال خودکار اطلاعات به گوگل شیت
+  let _syncTimer = null;
+  function scheduleSheetSync() {
+    if (!SHEET_API_URL) return;
+    clearTimeout(_syncTimer);
+    _syncTimer = setTimeout(async () => {
+      try {
+        await fetch(SHEET_API_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify({
+            goals: state.goals || [],
+            tasks: state.tasks || [],
+            logs: state.logs || state.coinHistory || [],
+            journals: state.journals || []
+          })
+        });
+      } catch (err) {
+        console.warn('خطا در ارسال به گوگل شیت:', err);
+      }
+    }, 800);
+  }
+
+  // متصل کردن تابع ذخیره محلی (saveState) به گوگل شیت
+  if (typeof saveState === 'function') {
+    const _origSaveState = saveState;
+    saveState = function () {
+      _origSaveState();
+      scheduleSheetSync();
+    };
+  }
+
+  // دریافت آخرین اطلاعات از گوگل شیت هنگام باز شدن برنامه
+  async function loadFromGoogleSheet() {
+    if (!SHEET_API_URL) return;
+    try {
+      const res = await fetch(SHEET_API_URL);
+      const data = await res.json();
+      if (data.ok && (data.goals.length > 0 || data.tasks.length > 0 || (data.journals && data.journals.length > 0))) {
+        state.goals = data.goals;
+        state.tasks = data.tasks;
+        if (data.journals) state.journals = data.journals;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (typeof renderAll === 'function') renderAll();
+      }
+    } catch (err) {
+      console.warn('خطا در دریافت از گوگل شیت:', err);
+    }
+  }
+
+  // اجرای دریافت اطلاعات از شیت بلافاصله پس از بارگذاری صفحه
+  window.addEventListener('DOMContentLoaded', () => {
+    setTimeout(loadFromGoogleSheet, 300);
+  });
+</script>
 </body>
 </html>
